@@ -3,14 +3,14 @@
 > Single source of truth for what's actually built, updated after every feature ships.
 > `[ ]` = not started · `[~]` = in progress · `[x]` = done & verified against real code.
 
-Last updated: scaffold creation — greenfield project, nothing built yet.
+Last updated: 2026-08-07 — task 1.0 (repo scaffold) shipped.
 
 ---
 
 ## Phase 1 — Foundation
 
-- [ ] Project scaffold: Next.js App Router + TypeScript + Tailwind + shadcn/ui base primitives
-- [ ] `middleware.ts` auth-gating skeleton + route table (empty, ready for protected routes)
+- [x] Project scaffold: Next.js App Router + TypeScript + Tailwind + shadcn/ui base primitives
+- [x] `middleware.ts` auth-gating skeleton + route table (empty, ready for protected routes)
 - [ ] Signup screen → BFF route → backend `/auth/signup`
 - [ ] Email verification landing screen
 - [ ] Login screen, session stored in memory (TanStack Query + a small auth context, not a cookie

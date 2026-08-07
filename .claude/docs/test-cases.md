@@ -5,6 +5,11 @@ Seed cases for Phase 1 — extend as later features ship, same pattern as the ba
 
 ## Foundation
 
+### 1.0 — Scaffold
+- [ ] Root layout renders without throwing (sanity check that the app tree mounts)
+- [ ] `tsc --noEmit` passes with zero errors
+- [ ] `next build` produces a static home route
+
 ### 1.3 — Login / session
 - [ ] Successful login redirects to the originally requested page (return-to param), not always home
 - [ ] Failed login shows an inline error, doesn't clear the email field
