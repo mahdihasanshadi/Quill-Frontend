@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+branch=$(git symbolic-ref --short HEAD)
+
+if [[ "$branch" == "production" ]]; then
+  echo "❌ Direct commits to '$branch' are blocked. Work on a feature/* or fix/* branch off main."
+  exit 1
+fi
+
+exit 0
