@@ -8,7 +8,7 @@
  */
 
 /** Routes that require a session. Add new protected routes HERE (CLAUDE.md rule 2). */
-export const PROTECTED_ROUTES = ['/my-posts', '/write'] as const;
+export const PROTECTED_ROUTES = ['/my-posts', '/write', '/settings'] as const;
 
 /** Auth screens a logged-in user has no business on — bounced to home. */
 export const AUTH_ROUTES = ['/login', '/signup'] as const;

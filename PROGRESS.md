@@ -3,7 +3,8 @@
 > Single source of truth for what's actually built, updated after every feature ships.
 > `[ ]` = not started · `[~]` = in progress · `[x]` = done & verified against real code.
 
-Last updated: 2026-08-07 — task 1.4 (middleware route table + session-hint gating) shipped.
+Last updated: 2026-08-07 — task 1.5 (own-profile view/edit + avatar upload) shipped. Phase 1
+build items complete; QA gate still pending.
 
 ---
 
@@ -18,11 +19,14 @@ Last updated: 2026-08-07 — task 1.4 (middleware route table + session-hint gat
 - [x] Email verification landing screen
 - [x] Login screen, session stored in memory (auth context; access token never in a JS-readable
       cookie)
-- [x] Silent refresh on app load (access-token-expiry-triggered re-refresh lands with the first
-      feature that makes authenticated calls mid-session — profile edit, 1.5)
+- [x] Silent refresh on app load **and on access-token expiry** — 1.5 added `authedFetch` to the
+      session context: any mid-session 401 refreshes once and retries, a second failure drops
+      the session
 - [x] Logout (site header added as its minimal UI trigger — small scope addition, flagged in the
       1.3 plan)
-- [ ] Own-profile screen: view + edit display name, bio, avatar (uses backend's presigned upload)
+- [x] Own-profile screen (`/settings/profile`): view + edit display name, bio, avatar via the
+      backend's presigned upload. ⚠️ Byte upload to a real bucket unverified locally — the dev
+      backend signs `s3.invalid` URLs; see test-cases.md 1.5.
 
 ## Phase 2 — Blog Editor
 
@@ -54,6 +58,18 @@ Last updated: 2026-08-07 — task 1.4 (middleware route table + session-hint gat
 ## Noticed (out of current scope — logged, not acted on)
 
 _Use this section during `/ship-feature` runs to log anything spotted but not fixed._
+
+- **`Quill-Backend/PROGRESS.md` is badly stale** — it lists presign (backend 1.5) and all of
+  Phases 3–4 as unbuilt, but backend `main`'s git log shows commits through Phase 5
+  (notifications) and the endpoints respond live. Per-task dependency checks should trust
+  `git log` + a live probe over that file until the backend repo catches its docs up.
+- **The backend dev database was reset** at some point on 2026-08-07 (backend restart) — all
+  frontend test accounts created before the reset are gone. Current known-good local test user:
+  `profile-test@example.com` / `profile-password-123` (display name "Quill Author").
+- **Avatar byte-upload cannot be exercised locally**: the dev backend's S3 endpoint is
+  `s3.invalid`, so presigned PUTs have nowhere to go. Presign + PATCH are live-verified; the
+  PUT success path is component-tested only. Needs one manual check against a real bucket
+  (or MinIO locally) before promotion.
 
 - **Playwright cannot install a browser binary on this host** — macOS 12 (Darwin 21.6), and
   Playwright dropped chromium support for it. Same limitation `Quill-Backend/PROGRESS.md`

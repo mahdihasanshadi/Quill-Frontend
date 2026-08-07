@@ -19,7 +19,12 @@ export function SiteHeader() {
         <nav className="flex items-center gap-4">
           {status === 'authenticated' && user && (
             <>
-              <span className="text-sm text-muted-foreground">{greeting(user.displayName)}</span>
+              <Link
+                href="/settings/profile"
+                className="text-sm text-muted-foreground hover:underline"
+              >
+                {greeting(user.displayName)}
+              </Link>
               <Button variant="ghost" size="sm" onClick={() => logout()}>
                 {logoutCta}
               </Button>

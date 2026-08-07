@@ -10,7 +10,7 @@ import {
   refreshSession,
 } from '../infrastructure/auth-api';
 
-type SessionUser = PublicUser | PrivateProfile;
+export type SessionUser = PublicUser | PrivateProfile;
 
 interface SessionState {
   status: 'loading' | 'authenticated' | 'unauthenticated';
@@ -23,6 +23,16 @@ type LoginResult = { ok: true } | { ok: false; error: ApiError };
 interface SessionContextValue extends SessionState {
   login: (email: string, password: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
+  /**
+   * Authenticated fetch for BFF calls made mid-session. Sends the in-memory
+   * access token; on a 401 it silently refreshes once, retries with the new
+   * token, and if the refresh itself fails, drops the session to
+   * unauthenticated (the refresh route also clears the middleware hint
+   * cookie, so the two signals stay in sync).
+   */
+  authedFetch: (url: string, init?: RequestInit) => Promise<Response>;
+  /** Merge fresh profile fields into the session user (e.g. after a PATCH). */
+  updateUser: (user: SessionUser) => void;
 }
 
 const UNKNOWN_ERROR: ApiError = { code: 'UNKNOWN', message: 'Something went wrong.' };
@@ -42,6 +52,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     accessToken: null,
   });
   const hasAttemptedSilentRefresh = useRef(false);
+  // authedFetch reads the token through a ref so long-lived callbacks never
+  // close over a stale one.
+  const accessTokenRef = useRef<string | null>(null);
+
+  const applyState = useCallback((next: SessionState) => {
+    accessTokenRef.current = next.accessToken;
+    setState(next);
+  }, []);
 
   useEffect(() => {
     if (hasAttemptedSilentRefresh.current) return;
@@ -51,33 +69,68 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       try {
         const { accessToken } = await refreshSession();
         const user = await fetchCurrentUser(accessToken);
-        setState({ status: 'authenticated', user, accessToken });
+        applyState({ status: 'authenticated', user, accessToken });
       } catch {
-        setState({ status: 'unauthenticated', user: null, accessToken: null });
+        applyState({ status: 'unauthenticated', user: null, accessToken: null });
       }
     })();
-  }, []);
+  }, [applyState]);
 
-  const login = useCallback(async (email: string, password: string): Promise<LoginResult> => {
-    try {
-      const result = await loginUser({ email, password });
-      setState({ status: 'authenticated', user: result.user, accessToken: result.accessToken });
-      return { ok: true };
-    } catch (error) {
-      const apiError = error instanceof AuthRequestError ? error.apiError : UNKNOWN_ERROR;
-      return { ok: false, error: apiError };
-    }
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string): Promise<LoginResult> => {
+      try {
+        const result = await loginUser({ email, password });
+        applyState({
+          status: 'authenticated',
+          user: result.user,
+          accessToken: result.accessToken,
+        });
+        return { ok: true };
+      } catch (error) {
+        const apiError = error instanceof AuthRequestError ? error.apiError : UNKNOWN_ERROR;
+        return { ok: false, error: apiError };
+      }
+    },
+    [applyState],
+  );
 
   const logout = useCallback(async () => {
     await logoutSession().catch(() => {
       // Idempotent server-side regardless -- clear local state either way.
     });
-    setState({ status: 'unauthenticated', user: null, accessToken: null });
+    applyState({ status: 'unauthenticated', user: null, accessToken: null });
+  }, [applyState]);
+
+  const authedFetch = useCallback(
+    async (url: string, init?: RequestInit): Promise<Response> => {
+      const request = (token: string | null) =>
+        fetch(url, {
+          ...init,
+          headers: { ...init?.headers, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        });
+
+      const first = await request(accessTokenRef.current);
+      if (first.status !== 401) return first;
+
+      try {
+        const { accessToken } = await refreshSession();
+        accessTokenRef.current = accessToken;
+        setState((prev) => ({ ...prev, accessToken }));
+        return await request(accessToken);
+      } catch {
+        applyState({ status: 'unauthenticated', user: null, accessToken: null });
+        return first;
+      }
+    },
+    [applyState],
+  );
+
+  const updateUser = useCallback((user: SessionUser) => {
+    setState((prev) => ({ ...prev, user }));
   }, []);
 
   return (
-    <SessionContext.Provider value={{ ...state, login, logout }}>
+    <SessionContext.Provider value={{ ...state, login, logout, authedFetch, updateUser }}>
       {children}
     </SessionContext.Provider>
   );

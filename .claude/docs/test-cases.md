@@ -105,6 +105,37 @@ Seed cases for Phase 1 — extend as later features ship, same pattern as the ba
   middleware on a page navigation. A stale hint fails open by design (page's first API call
   401s and the client handles it).
 
+### 1.5 — Own profile (view/edit + avatar upload)
+- [x] `/settings/profile` gated by the middleware route table (`/settings` added to
+      `PROTECTED_ROUTES`; unit test + live browser: unauthenticated visit bounced to
+      `/login?returnTo=%2Fsettings%2Fprofile`, and login landed back on the profile screen)
+- [x] Profile loads on mount from `GET /users/me` and populates display name / bio / avatar
+      (component test + live against the real backend)
+- [x] Save PATCHes trimmed values; an emptied bio is sent as `null` (the backend distinguishes
+      "clear this field" from "leave it alone", so the form must too) (component test asserting
+      the exact PATCH body + live save against the real backend)
+- [x] A successful save updates the site-header greeting immediately via the session context —
+      no reload needed (component test + observed live)
+- [x] Saved changes persist across a full reload (live: silent refresh re-authenticated and the
+      fresh `GET /users/me` returned the saved values)
+- [x] Empty display name blocked client-side, no PATCH (component test)
+- [x] Avatar client-side validation mirrors the backend's allowlist: SVG rejected (stored-XSS
+      vector — the test bypasses the file input's advisory `accept` filter, since a real user
+      can pick "All files"), >5MB rejected; neither reaches presign (component tests)
+- [x] Avatar upload flow: presign via BFF → direct PUT to the bucket (the one fetch that
+      deliberately bypasses the BFF — image bytes never transit either API) → `publicUrl` only
+      reaches the profile on Save, never silently (component tests for success AND failed-PUT;
+      the failed upload shows an error banner and a subsequent save carries no stale URL)
+- [x] An expired access token mid-session: the PATCH 401s, `authedFetch` silently refreshes
+      once and retries; a second failure drops the session (component test asserting exactly
+      two PATCH attempts and the extra refresh call)
+- [x] Presign BFF proxy verified live: `201` + signed URL for valid input, backend's
+      `400 VALIDATION_ERROR` (SVG) passed through unchanged
+- ⚠️ The actual byte upload to a real bucket is **not verifiable on this machine** — the local
+  backend signs URLs for `s3.invalid` (its placeholder S3 endpoint), so the PUT can only fail
+  here. The upload-failure UI state is what was proven; the success path is component-tested
+  with a mocked PUT. Verify against a real bucket before production promotion.
+
 ## Blog Editor
 
 ### 2.1 — Autosave

@@ -28,5 +28,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/my-posts/:path*', '/write/:path*', '/login', '/signup/:path*'],
+  matcher: ['/my-posts/:path*', '/write/:path*', '/settings/:path*', '/login', '/signup/:path*'],
 };

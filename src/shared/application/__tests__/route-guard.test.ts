@@ -14,6 +14,10 @@ describe('decideRoute', () => {
         type: 'redirect-to-login',
         returnTo: '/write/abc123',
       });
+      expect(decideRoute('/settings/profile', false)).toEqual({
+        type: 'redirect-to-login',
+        returnTo: '/settings/profile',
+      });
     });
 
     it('allows the auth screens', () => {
