@@ -6,7 +6,7 @@ import { Button } from '@/src/shared/presentation/components/ui/button';
 import { Input } from '@/src/shared/presentation/components/ui/input';
 import { Label } from '@/src/shared/presentation/components/ui/label';
 import { useSignup } from '../application/use-signup';
-import { SignupRequestError } from '../infrastructure/auth-api';
+import { AuthRequestError } from '../infrastructure/auth-api';
 import { authCopy } from './copy';
 
 const USERNAME_PATTERN = /^[a-z0-9_-]{3,30}$/;
@@ -68,7 +68,7 @@ export function SignupForm() {
       await signup.mutateAsync(values);
       router.push('/signup/check-email');
     } catch (error) {
-      if (error instanceof SignupRequestError) {
+      if (error instanceof AuthRequestError) {
         const { code, details } = error.apiError;
         const { errors: msg } = authCopy.signup;
 

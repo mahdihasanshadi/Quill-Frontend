@@ -31,3 +31,7 @@ export interface ApiError {
   message: string;
   details?: ApiFieldError[];
 }
+
+export interface VerifyEmailResult {
+  verified: true;
+}

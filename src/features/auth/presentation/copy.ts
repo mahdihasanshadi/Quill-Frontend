@@ -29,4 +29,30 @@ export const authCopy = {
     body: "We've sent a verification link to your inbox. Click it to activate your account.",
     loginCta: 'Back to login',
   },
+  verifyEmail: {
+    verifying: {
+      heading: 'Verifying your email…',
+      body: 'Hang tight, this only takes a moment.',
+    },
+    success: {
+      heading: 'Email verified',
+      body: 'Your account is active. You can now log in.',
+      loginCta: 'Log in',
+    },
+    missingToken: {
+      heading: 'Invalid verification link',
+      body: "This link is missing its verification code. Check that you copied the full link from your email, or sign up again.",
+      signupCta: 'Sign up again',
+    },
+    error: {
+      heading: 'That link is invalid or has expired',
+      body: 'Verification links expire after 24 hours or after first use. Sign up again to get a new one, or log in if you already verified.',
+      signupCta: 'Sign up again',
+      loginCta: 'Log in',
+    },
+    rateLimited: {
+      heading: 'Too many attempts',
+      body: 'Please wait a bit and try again.',
+    },
+  },
 } as const;

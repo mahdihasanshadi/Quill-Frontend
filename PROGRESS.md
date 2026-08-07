@@ -3,7 +3,7 @@
 > Single source of truth for what's actually built, updated after every feature ships.
 > `[ ]` = not started · `[~]` = in progress · `[x]` = done & verified against real code.
 
-Last updated: 2026-08-07 — task 1.1 (signup screen + BFF route) shipped.
+Last updated: 2026-08-07 — task 1.2 (email verification landing screen) shipped.
 
 ---
 
@@ -12,7 +12,7 @@ Last updated: 2026-08-07 — task 1.1 (signup screen + BFF route) shipped.
 - [x] Project scaffold: Next.js App Router + TypeScript + Tailwind + shadcn/ui base primitives
 - [x] `middleware.ts` auth-gating skeleton + route table (empty, ready for protected routes)
 - [x] Signup screen → BFF route → backend `/auth/signup`
-- [ ] Email verification landing screen
+- [x] Email verification landing screen
 - [ ] Login screen, session stored in memory (TanStack Query + a small auth context, not a cookie
       the JS can read)
 - [ ] Silent refresh on app load / access-token expiry
@@ -62,3 +62,18 @@ _Use this section during `/ship-feature` runs to log anything spotted but not fi
   the actual source of truth if this keeps moving — worth both repos agreeing on a fixed
   convention (or reading the port from the same shared env value) rather than hardcoding literals
   on each side that can silently drift out of sync.
+- **`useMutation` fired from a `useEffect` (auto-on-mount actions) is fragile under React Strict
+  Mode** — see 1.2's test-cases.md entry for the full writeup. Fixed locally in
+  `use-verify-email.ts` with plain `useState`, but if a later feature needs another auto-fire-on-
+  mount request (not click-triggered), the same trap is waiting. Worth a shared
+  `useFireOnceOnMount`-style helper, or just remembering plain `useState` is the right tool here,
+  not `useMutation`.
+- **No resend-verification endpoint on the backend** (`Quill-Backend/PROGRESS.md` confirms this
+  is a known, deliberate gap, not an oversight). `ux-flows.md` calls for a "request a new link"
+  path on an expired token; the verify-email error screen instead offers "Sign up again" / "Log
+  in" since there's nothing to link a resend CTA to. Revisit the copy/CTA once that endpoint
+  ships.
+- **The success path of email verification (a real, valid token) is unverified against the live
+  backend** — the raw token only exists in the backend's mailer output or a real inbox, neither
+  reachable from here. Covered by a component test with a mocked success response instead. Worth
+  closing the loop manually (or via a shared test-inbox convention) before the Phase 1 QA gate.

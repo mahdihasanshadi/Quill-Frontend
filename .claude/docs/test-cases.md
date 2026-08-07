@@ -25,6 +25,33 @@ Seed cases for Phase 1 — extend as later features ship, same pattern as the ba
       21.6, same limitation `Quill-Backend/PROGRESS.md` already documents. Substituted equivalent
       manual verification via the browser tool against the real running backend instead.
 
+### 1.2 — Email verification landing screen
+- [x] No token in the URL → immediate "invalid link" state, no network call (component test +
+      manual browser verification)
+- [x] A present token fires exactly one `POST /api/auth/verify-email` on mount, shows a
+      "Verifying…" state while pending (component test) ⚠️ **write this to fail first** — the
+      first implementation used TanStack Query's `useMutation` fired from a `useEffect`, and got
+      permanently stuck on "Verifying…" in real browser use. Root cause: `useMutation`'s observer
+      loses track of an in-flight call across React Strict Mode's dev-only
+      mount→cleanup→remount cycle (Next.js has Strict Mode on by default) — reproduced live,
+      confirmed by bypassing `useMutation` entirely. Fixed by using plain `useState` for this
+      effect-fired, fire-once action instead; `useMutation` remains correct for click-triggered
+      actions (signup's submit button works fine). The regression test renders under
+      `<StrictMode>` specifically because a non-StrictMode render would not have caught this.
+- [x] `INVALID_VERIFICATION_TOKEN` (covers unknown/expired/already-used, deliberately
+      indistinguishable per the backend) shows a clear error with "Sign up again" / "Log in"
+      fallback CTAs — not a raw error, and no fake "resend" link, since
+      `Quill-Backend/PROGRESS.md` confirms no resend-verification endpoint exists yet (component
+      test + manual browser verification against the live backend with a real invalid token)
+- [x] `RATE_LIMITED` shows a message distinct from the invalid-token message (component test)
+- [ ] A real, valid token → success state + working "Log in" link — **not yet verified against
+      the live backend**: a valid token only exists in the backend's mailer output (or a real
+      inbox), which isn't obtainable via HTTP/DB access from here. Covered by a component test
+      with a mocked success response instead. Playwright `@smoke` spec
+      (`e2e/verify-email.spec.ts`) covers the missing-token and invalid-token cases only, for the
+      same reason, and additionally cannot run on this host (see 1.1's note on Playwright/macOS
+      12).
+
 ### 1.3 — Login / session
 - [ ] Successful login redirects to the originally requested page (return-to param), not always home
 - [ ] Failed login shows an inline error, doesn't clear the email field
