@@ -6,9 +6,24 @@ Seed cases for Phase 1 — extend as later features ship, same pattern as the ba
 ## Foundation
 
 ### 1.0 — Scaffold
-- [ ] Root layout renders without throwing (sanity check that the app tree mounts)
-- [ ] `tsc --noEmit` passes with zero errors
-- [ ] `next build` produces a static home route
+- [x] Root layout renders without throwing (sanity check that the app tree mounts)
+- [x] `tsc --noEmit` passes with zero errors
+- [x] `next build` produces a static home route
+
+### 1.1 — Signup
+- [x] Empty-field submit is blocked client-side before hitting the network (component test)
+- [x] Valid submission → `POST /api/auth/signup` → redirects to `/signup/check-email` (component
+      test + manual browser verification against the live backend)
+- [x] `400 VALIDATION_ERROR` renders field-level errors from `details[]` without clearing entered
+      values (component test)
+- [x] `409 EMAIL_ALREADY_IN_USE` shows a banner, form stays filled (component test + manual
+      browser verification — reproduced against the live backend by signing up the same email
+      twice)
+- [x] `409 USERNAME_ALREADY_TAKEN` shows a distinct banner (component test)
+- [x] Playwright `@smoke` spec written (`e2e/signup.spec.ts`, happy path + duplicate email) —
+      ⚠️ **cannot execute on this host**: Playwright dropped chromium support for macOS 12/Darwin
+      21.6, same limitation `Quill-Backend/PROGRESS.md` already documents. Substituted equivalent
+      manual verification via the browser tool against the real running backend instead.
 
 ### 1.3 — Login / session
 - [ ] Successful login redirects to the originally requested page (return-to param), not always home

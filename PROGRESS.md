@@ -3,7 +3,7 @@
 > Single source of truth for what's actually built, updated after every feature ships.
 > `[ ]` = not started · `[~]` = in progress · `[x]` = done & verified against real code.
 
-Last updated: 2026-08-07 — task 1.0 (repo scaffold) shipped.
+Last updated: 2026-08-07 — task 1.1 (signup screen + BFF route) shipped.
 
 ---
 
@@ -11,7 +11,7 @@ Last updated: 2026-08-07 — task 1.0 (repo scaffold) shipped.
 
 - [x] Project scaffold: Next.js App Router + TypeScript + Tailwind + shadcn/ui base primitives
 - [x] `middleware.ts` auth-gating skeleton + route table (empty, ready for protected routes)
-- [ ] Signup screen → BFF route → backend `/auth/signup`
+- [x] Signup screen → BFF route → backend `/auth/signup`
 - [ ] Email verification landing screen
 - [ ] Login screen, session stored in memory (TanStack Query + a small auth context, not a cookie
       the JS can read)
@@ -49,3 +49,16 @@ Last updated: 2026-08-07 — task 1.0 (repo scaffold) shipped.
 ## Noticed (out of current scope — logged, not acted on)
 
 _Use this section during `/ship-feature` runs to log anything spotted but not fixed._
+
+- **Playwright cannot install a browser binary on this host** — macOS 12 (Darwin 21.6), and
+  Playwright dropped chromium support for it. Same limitation `Quill-Backend/PROGRESS.md`
+  documents for its own host. `e2e/signup.spec.ts` (1.1) is written but unverified by an actual
+  run here; substituted manual browser-tool verification of the same scenarios against the live
+  backend. Every future feature's Playwright specs will hit the same wall on this machine —
+  worth a fix (newer host, or a CI runner) before Phase 1 QA gate, since `qa-checklist.md` likely
+  expects a real Playwright run.
+- **Frontend/backend dev ports have flipped twice already this build** (backend :3000→:3001,
+  frontend :3001→:3000, mid-session). Neither `.env.example` nor `package.json`'s `dev` script is
+  the actual source of truth if this keeps moving — worth both repos agreeing on a fixed
+  convention (or reading the port from the same shared env value) rather than hardcoding literals
+  on each side that can silently drift out of sync.
