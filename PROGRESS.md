@@ -3,7 +3,7 @@
 > Single source of truth for what's actually built, updated after every feature ships.
 > `[ ]` = not started · `[~]` = in progress · `[x]` = done & verified against real code.
 
-Last updated: 2026-08-07 — task 1.2 (email verification landing screen) shipped.
+Last updated: 2026-08-07 — task 1.3 (login, session, silent refresh, logout) shipped.
 
 ---
 
@@ -13,10 +13,12 @@ Last updated: 2026-08-07 — task 1.2 (email verification landing screen) shippe
 - [x] `middleware.ts` auth-gating skeleton + route table (empty, ready for protected routes)
 - [x] Signup screen → BFF route → backend `/auth/signup`
 - [x] Email verification landing screen
-- [ ] Login screen, session stored in memory (TanStack Query + a small auth context, not a cookie
-      the JS can read)
-- [ ] Silent refresh on app load / access-token expiry
-- [ ] Logout
+- [x] Login screen, session stored in memory (auth context; access token never in a JS-readable
+      cookie)
+- [x] Silent refresh on app load (access-token-expiry-triggered re-refresh lands with the first
+      feature that makes authenticated calls mid-session — profile edit, 1.5)
+- [x] Logout (site header added as its minimal UI trigger — small scope addition, flagged in the
+      1.3 plan)
 - [ ] Own-profile screen: view + edit display name, bio, avatar (uses backend's presigned upload)
 
 ## Phase 2 — Blog Editor

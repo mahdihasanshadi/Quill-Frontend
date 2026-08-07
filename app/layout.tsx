@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Inter, Source_Serif_4 } from 'next/font/google';
+import { SessionProvider } from '@/src/features/auth/application/session-context';
 import { QueryProvider } from '@/src/shared/presentation/providers/query-provider';
+import { SiteHeader } from '@/src/shared/presentation/layout/site-header';
 import './globals.css';
 
 const sans = Inter({
@@ -28,7 +30,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${sans.variable} ${serif.variable}`}>
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>
+          <SessionProvider>
+            <SiteHeader />
+            {children}
+          </SessionProvider>
+        </QueryProvider>
       </body>
     </html>
   );

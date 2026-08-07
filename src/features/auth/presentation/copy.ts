@@ -55,4 +55,28 @@ export const authCopy = {
       body: 'Please wait a bit and try again.',
     },
   },
+  login: {
+    heading: 'Log in',
+    fields: {
+      email: { label: 'Email', placeholder: 'you@example.com' },
+      password: { label: 'Password', placeholder: '••••••••' },
+    },
+    submit: 'Log in',
+    submitting: 'Logging in…',
+    signupCta: "Don't have an account? Sign up",
+    errors: {
+      emailRequired: 'Email is required.',
+      passwordRequired: 'Password is required.',
+      invalidCredentials: 'Email or password is incorrect.',
+      rateLimited: 'Too many attempts. Please wait a bit and try again.',
+      unknown: 'Something went wrong. Please try again.',
+    },
+  },
+  header: {
+    brand: 'Quill',
+    loginCta: 'Log in',
+    signupCta: 'Sign up',
+    logoutCta: 'Log out',
+    greeting: (displayName: string) => `Hi, ${displayName}`,
+  },
 } as const;

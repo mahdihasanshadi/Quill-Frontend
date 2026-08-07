@@ -1,5 +1,7 @@
+import { backendFetch } from '@/src/shared/infrastructure/api/backend-fetch';
+
 export async function POST(req: Request) {
-  const res = await fetch(`${process.env.BACKEND_URL}/auth/verify-email`, {
+  const res = await backendFetch('/auth/verify-email', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: await req.text(),

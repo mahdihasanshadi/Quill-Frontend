@@ -1,5 +1,7 @@
+import { backendFetch } from '@/src/shared/infrastructure/api/backend-fetch';
+
 export async function POST(req: Request) {
-  const res = await fetch(`${process.env.BACKEND_URL}/auth/signup`, {
+  const res = await backendFetch('/auth/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: await req.text(),

@@ -59,10 +59,29 @@ Seed cases for Phase 1 — extend as later features ship, same pattern as the ba
       run on this host regardless (see 1.1's note on Playwright/macOS 12).
 
 ### 1.3 — Login / session
-- [ ] Successful login redirects to the originally requested page (return-to param), not always home
-- [ ] Failed login shows an inline error, doesn't clear the email field
-- [ ] Session survives a page refresh (silent refresh runs on load)
-- [ ] Logout clears session state and redirects off any protected route currently open
+- [x] Successful login redirects to the originally requested page (return-to param), not always
+      home (component test; also guards against open redirects — an absolute-URL `returnTo` like
+      `https://evil.example.com` falls back to `/`)
+- [x] Successful login with no `returnTo` redirects to `/` (component test + manual browser
+      verification against the live backend)
+- [x] Failed login shows an inline error, doesn't clear the email field (component test + manual
+      browser verification — real `401 INVALID_CREDENTIALS` from the live backend)
+- [x] `429 RATE_LIMITED` shows a distinct message (component test)
+- [x] Empty-field submit is blocked client-side, no network call (component test)
+- [x] Session survives a page refresh — silent refresh on load rotates the cookie, then hydrates
+      the user from `GET /users/me` since refresh returns only tokens (component tests incl. a
+      StrictMode exactly-one-refresh-call regression test, same trap as 1.2; + manual browser
+      verification: reload after login → `refresh 200` → `users/me 200` → header still shows the
+      user). This also proves the BFF's cookie-Path rewrite (`Path=/auth` → `Path=/api/auth`)
+      works — without it the browser would never re-send the cookie to our refresh route.
+- [x] Silent refresh failing (no/invalid cookie) lands cleanly in logged-out state, no stuck
+      loading UI, and never calls `/users/me` (component test + manual browser verification)
+- [x] Logout clears session state (component tests + manual browser verification: header reverts,
+      and a subsequent reload confirms the session is genuinely revoked server-side, not just
+      cleared client-side). "Redirects off any protected route currently open" is deferred to
+      1.4 — there are no protected routes in the middleware table yet for it to apply to.
+- [ ] Playwright `@smoke` spec for login/logout — deferred to when Playwright can run at all on
+      this host (see 1.1's note); all cases above covered by component tests + live manual runs.
 
 ### 1.4 — Route protection
 - [ ] Unauthenticated visit to `/my-posts` redirects to `/login?returnTo=/my-posts`
