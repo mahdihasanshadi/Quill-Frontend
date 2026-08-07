@@ -3,14 +3,17 @@
 > Single source of truth for what's actually built, updated after every feature ships.
 > `[ ]` = not started · `[~]` = in progress · `[x]` = done & verified against real code.
 
-Last updated: 2026-08-07 — task 1.3 (login, session, silent refresh, logout) shipped.
+Last updated: 2026-08-07 — task 1.4 (middleware route table + session-hint gating) shipped.
 
 ---
 
 ## Phase 1 — Foundation
 
 - [x] Project scaffold: Next.js App Router + TypeScript + Tailwind + shadcn/ui base primitives
-- [x] `middleware.ts` auth-gating skeleton + route table (empty, ready for protected routes)
+- [x] `middleware.ts` auth-gating skeleton + route table — populated in 1.4: `/my-posts` +
+      `/write` gated via a presence-only `quill_session` hint cookie (set/cleared by the BFF
+      auth routes; the real credentials are invisible to middleware), logged-in users bounced
+      off `/login`/`/signup`. Route table lives in `src/shared/application/route-guard.ts`.
 - [x] Signup screen → BFF route → backend `/auth/signup`
 - [x] Email verification landing screen
 - [x] Login screen, session stored in memory (auth context; access token never in a JS-readable

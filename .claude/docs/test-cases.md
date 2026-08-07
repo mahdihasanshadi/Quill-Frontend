@@ -84,8 +84,26 @@ Seed cases for Phase 1 — extend as later features ship, same pattern as the ba
       this host (see 1.1's note); all cases above covered by component tests + live manual runs.
 
 ### 1.4 — Route protection
-- [ ] Unauthenticated visit to `/my-posts` redirects to `/login?returnTo=/my-posts`
-- [ ] Authenticated visit to `/login` redirects away (already logged in)
+- [x] Unauthenticated visit to `/my-posts` redirects to `/login?returnTo=/my-posts` (unit test on
+      the pure `decideRoute` + verified over raw HTTP: `307` with
+      `location: /login?returnTo=%2Fmy-posts` + full browser round-trip: bounced, logged in,
+      landed back on `/my-posts`)
+- [x] Authenticated visit to `/login` redirects away (unit test + raw-HTTP `307 → /` + browser)
+- [x] With a session hint, protected routes pass through the middleware untouched (raw HTTP:
+      `/my-posts` with hint → `404` from the not-yet-built page, no redirect — the gate landed
+      ahead of the Phase 2 screen, by design)
+- [x] Prefix-similar public routes (`/my-posts-are-great`, `/writeups`) are not treated as
+      protected (unit test — `startsWith` alone would have gated them)
+- [x] Login/refresh set the `quill_session` hint (Path=/, HttpOnly, SameSite=Lax, 7d); logout
+      clears it; a **failed** refresh also clears it, so a dead session's stale hint self-heals
+      instead of waving the user through the gate until expiry (verified over raw HTTP for all
+      four Set-Cookie behaviors)
+- [x] `/verify-email` is never bounced for a logged-in user — they may still need to verify
+      (unit test)
+- Middleware's session signal is the presence-only hint cookie, NOT a credential: the access
+  token is memory-only and the refresh cookie is scoped to `Path=/api/auth`, so neither reaches
+  middleware on a page navigation. A stale hint fails open by design (page's first API call
+  401s and the client handles it).
 
 ## Blog Editor
 

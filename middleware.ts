@@ -1,24 +1,32 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { decideRoute } from '@/src/shared/application/route-guard';
+import { SESSION_HINT_COOKIE } from '@/src/shared/infrastructure/api/session-hint';
 
-// Route table for auth-gating. Populated per-route as protected screens ship
-// (task 1.4 adds the first entry). Every protected route's redirect check lives
-// here, not scattered as per-page `useSession()` checks — see CLAUDE.md rule 2.
-const PROTECTED_ROUTES: string[] = [];
-
+// Auth-gating for protected routes. The route table lives in
+// src/shared/application/route-guard.ts (PROTECTED_ROUTES / AUTH_ROUTES) —
+// every protected route's redirect check goes through here, never as
+// per-page `useSession()` checks (CLAUDE.md rule 2). Keep config.matcher
+// below in sync with those tables: the matcher is what stops this running
+// on every request, but the decision logic is the source of truth.
 export function middleware(request: NextRequest) {
-  const isProtected = PROTECTED_ROUTES.some((route) =>
-    request.nextUrl.pathname.startsWith(route),
+  const decision = decideRoute(
+    request.nextUrl.pathname,
+    request.cookies.has(SESSION_HINT_COOKIE),
   );
 
-  if (!isProtected) {
-    return NextResponse.next();
+  if (decision.type === 'redirect-to-login') {
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('returnTo', decision.returnTo);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (decision.type === 'redirect-home') {
+    return NextResponse.redirect(new URL('/', request.url));
   }
 
   return NextResponse.next();
 }
 
-// Excludes static assets and Next internals; narrowed further as protected
-// routes are added to PROTECTED_ROUTES above.
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/my-posts/:path*', '/write/:path*', '/login', '/signup/:path*'],
 };
