@@ -73,7 +73,12 @@ _Use this section during `/ship-feature` runs to log anything spotted but not fi
   path on an expired token; the verify-email error screen instead offers "Sign up again" / "Log
   in" since there's nothing to link a resend CTA to. Revisit the copy/CTA once that endpoint
   ships.
-- **The success path of email verification (a real, valid token) is unverified against the live
-  backend** — the raw token only exists in the backend's mailer output or a real inbox, neither
-  reachable from here. Covered by a component test with a mocked success response instead. Worth
-  closing the loop manually (or via a shared test-inbox convention) before the Phase 1 QA gate.
+- ~~**The success path of email verification is unverified against the live backend.**~~
+  Resolved: the backend process's stdout/stderr turned out to be redirected to a readable file
+  (found via `lsof -p <pid>` on whichever pid actually owns the listening port —
+  `lsof -nP -iTCP:<port> -sTCP:LISTEN`), and `MAIL_TRANSPORT=log` writes the emailed verification
+  link there. Signed up a throwaway user via `curl` directly against the backend, read the real
+  token out of that log, and confirmed the success screen renders correctly on a live token —
+  and that reusing a consumed token correctly falls through to the invalid/expired state rather
+  than crashing or hanging. No backend or DB changes needed; the raw token is never stored
+  (only its hash), so DB access alone would not have been enough.

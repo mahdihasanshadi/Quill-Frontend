@@ -44,13 +44,19 @@ Seed cases for Phase 1 — extend as later features ship, same pattern as the ba
       `Quill-Backend/PROGRESS.md` confirms no resend-verification endpoint exists yet (component
       test + manual browser verification against the live backend with a real invalid token)
 - [x] `RATE_LIMITED` shows a message distinct from the invalid-token message (component test)
-- [ ] A real, valid token → success state + working "Log in" link — **not yet verified against
-      the live backend**: a valid token only exists in the backend's mailer output (or a real
-      inbox), which isn't obtainable via HTTP/DB access from here. Covered by a component test
-      with a mocked success response instead. Playwright `@smoke` spec
-      (`e2e/verify-email.spec.ts`) covers the missing-token and invalid-token cases only, for the
-      same reason, and additionally cannot run on this host (see 1.1's note on Playwright/macOS
-      12).
+- [x] A real, valid token → success state + working "Log in" link (component test + **manual
+      browser verification against the live backend with a real token**, read from the backend
+      process's own stdout log — `MAIL_TRANSPORT=log` writes the emailed link there; found via
+      `lsof -p <pid>` on the process actually bound to the backend's port, which showed its
+      fd 1/2 redirected to a readable file)
+- [x] A single-use token, presented twice, verifies on the first attempt and correctly shows
+      "invalid or expired" (not a crash, not stuck) on reuse (manual browser verification —
+      reproduced by the same real token round-tripping through two full page loads: first `200`,
+      second `400 INVALID_VERIFICATION_TOKEN`)
+- [ ] Playwright `@smoke` spec (`e2e/verify-email.spec.ts`) covers only the missing-token and
+      invalid-token cases — a real token is single-use and short-lived, not practical to script
+      generically without backend log/DB access baked into the test harness itself. Still can't
+      run on this host regardless (see 1.1's note on Playwright/macOS 12).
 
 ### 1.3 — Login / session
 - [ ] Successful login redirects to the originally requested page (return-to param), not always home
