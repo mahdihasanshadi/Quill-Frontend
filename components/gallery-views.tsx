@@ -1,20 +1,28 @@
 'use client';
 
 import { useState } from 'react';
-import { Grid2X2, GalleryHorizontal, Heart } from 'lucide-react';
+import { Grid2X2, Heart } from 'lucide-react';
 
-import Carousel from '@/components/ui/carousel';
 import { TripCard } from '@/components/trip-card';
-import { JudgeDeck } from '@/components/judge-deck';
+import { ReelView } from '@/components/reel-view';
 import { cn } from '@/lib/utils';
 import { COUNTRY_NAMES, type Trip } from '@/lib/trips';
 
-type View = 'grid' | 'reel' | 'judge';
+type View = 'grid' | 'reel';
 
+/**
+ * Two views, not three. The old Reel and Judge showed the same thing one trip at a time and
+ * differed only in whether the swipe meant anything — so the swipe now carries both: sideways
+ * votes, up and down browses.
+ */
 const VIEWS: { id: View; label: string; blurb: string; Icon: typeof Grid2X2 }[] = [
   { id: 'grid', label: 'Grid', blurb: 'Everything, newest first', Icon: Grid2X2 },
-  { id: 'reel', label: 'Reel', blurb: 'One at a time, full bleed', Icon: GalleryHorizontal },
-  { id: 'judge', label: 'Judge', blurb: 'Love it or pass — your vote either way', Icon: Heart },
+  {
+    id: 'reel',
+    label: 'Reel',
+    blurb: 'Swipe sideways to vote, up and down to browse',
+    Icon: Heart,
+  },
 ];
 
 export function GalleryViews({ trips }: { trips: Trip[] }) {
@@ -29,7 +37,7 @@ export function GalleryViews({ trips }: { trips: Trip[] }) {
   return (
     <>
       <section className="flex flex-wrap items-end gap-4 pb-6 pt-8 sm:gap-5 sm:pb-7 sm:pt-12">
-        <div className="min-w-0 flex-[999_1_420px]">
+        <div className={cn('min-w-0 flex-[999_1_420px]', view === 'reel' && 'hidden sm:block')}>
           <p className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
             {current.blurb}
           </p>
@@ -91,18 +99,10 @@ export function GalleryViews({ trips }: { trips: Trip[] }) {
       )}
 
       {view === 'reel' && (
-        <div className="relative h-full w-full overflow-hidden py-4 sm:py-10">
-          <Carousel
-            slides={shown.map((t) => ({
-              title: t.title,
-              button: `${t.days} days · ${t.countryCode}`,
-              src: t.image,
-            }))}
-          />
+        <div className="py-2 sm:py-6">
+          <ReelView trips={shown} />
         </div>
       )}
-
-      {view === 'judge' && <JudgeDeck trips={trips} />}
     </>
   );
 }
