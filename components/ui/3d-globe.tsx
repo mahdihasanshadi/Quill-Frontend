@@ -2,7 +2,7 @@
 "use client";
 import React, { useRef, useMemo, useState, useCallback, Suspense } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls, Html, useTexture } from "@react-three/drei";
+import { OrbitControls, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { cn } from "@/lib/utils";
 
@@ -209,41 +209,77 @@ function Marker({
         <meshBasicMaterial color={hovered ? "#f97316" : "#ef4444"} />
       </mesh>
 
-      {/* Circular image at the top */}
+      {/* Circular image at the top.
+
+          Local change from the registry version: a three.js sprite, not a drei <Html> overlay.
+          <Html> mounts its own React root per marker and tears it down on unmount; under
+          React 19 that unmount lands mid-render and throws `removeChild ... not a child of
+          this node`, which propagates out of the Canvas and leaves the globe a black box.
+          Any remount triggered it — a resize, a viewport change, a hot reload — so the globe
+          only ever worked until the first one. A sprite lives entirely inside the WebGL scene,
+          has no DOM to tear down, and keeps pointer events, hover and click working. */}
       <group ref={imageGroupRef} position={topPosition}>
-        <Html
-          transform
-          center
-          sprite
-          distanceFactor={10}
-          style={{
-            pointerEvents: isVisible ? "auto" : "none",
-            opacity: isVisible ? 1 : 0,
-            transition: "opacity 0.15s ease-out",
-          }}
-        >
-          <div
-            className={cn(
-              "cursor-pointer overflow-hidden rounded-full bg-neutral-900 shadow-lg transition-transform duration-200",
-              hovered && "scale-125 shadow-xl ring-1 ring-white/50",
-            )}
-            style={{
-              width: "8px",
-              height: "8px",
-            }}
-            onMouseEnter={handlePointerEnter}
-            onMouseLeave={handlePointerLeave}
-            onClick={handleClick}
-          >
-            <img
-              src={marker.src}
-              alt={marker.label || "Marker"}
-              className="h-full w-full object-cover"
-              draggable={false}
-            />
-          </div>
-        </Html>
+        <MarkerSprite
+          src={marker.src}
+          hovered={hovered}
+          onPointerOver={handlePointerEnter}
+          onPointerOut={handlePointerLeave}
+          onClick={handleClick}
+        />
       </group>
+    </group>
+  );
+}
+
+// ============================================================================
+// Marker sprite
+// ============================================================================
+
+function MarkerSprite({
+  src,
+  hovered,
+  onPointerOver,
+  onPointerOut,
+  onClick,
+}: {
+  src: string;
+  hovered: boolean;
+  onPointerOver: () => void;
+  onPointerOut: () => void;
+  onClick: () => void;
+}) {
+  const texture = useTexture(src);
+  const scale = hovered ? 0.19 : 0.15;
+
+  return (
+    <group>
+      {/* Ring behind the photo, so a marker reads against both ocean and land. */}
+      <sprite scale={[scale * 1.22, scale * 1.22, 1]}>
+        <spriteMaterial
+          color={hovered ? "#ffffff" : "#0a0a0a"}
+          transparent
+          opacity={hovered ? 0.95 : 0.75}
+          depthTest={false}
+        />
+      </sprite>
+
+      <sprite
+        scale={[scale, scale, 1]}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          onPointerOver();
+        }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          onPointerOut();
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick();
+        }}
+      >
+        <spriteMaterial map={texture} transparent depthTest={false} />
+      </sprite>
     </group>
   );
 }
@@ -526,6 +562,9 @@ export function Globe3D({
           antialias: true,
           alpha: true,
           powerPreference: "high-performance",
+          // Local change: without this the drawing buffer is cleared after each frame and
+          // canvas.toDataURL() comes back blank — which is how the atlas shares its globe.
+          preserveDrawingBuffer: true,
         }}
         dpr={[1, 2]}
         camera={{

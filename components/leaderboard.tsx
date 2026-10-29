@@ -42,13 +42,13 @@ export function Leaderboard({ trips }: { trips: Trip[] }) {
   );
 
   return (
-    <main className="mx-auto max-w-7xl px-6 pb-24 sm:px-10">
-      <section className="flex flex-wrap items-end gap-5 pb-8 pt-12">
+    <main className="mx-auto max-w-7xl px-4 pb-24 sm:px-10">
+      <section className="flex flex-wrap items-end gap-4 pb-6 pt-8 sm:gap-5 sm:pb-8 sm:pt-12">
         <div className="min-w-0 flex-[999_1_420px]">
           <p className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
             Ranked by what everybody loved
           </p>
-          <h1 className="text-[52px] font-extrabold leading-[0.98] tracking-[-0.04em]">
+          <h1 className="text-[38px] font-extrabold leading-[0.98] tracking-[-0.04em] sm:text-[52px]">
             Leaderboard<span className="text-clay">.</span>
           </h1>
         </div>
@@ -76,7 +76,7 @@ export function Leaderboard({ trips }: { trips: Trip[] }) {
       </section>
 
       {/* podium */}
-      <div className="mb-10 grid grid-cols-3 items-end gap-4">
+      <div className="mb-8 grid grid-cols-3 items-end gap-2 sm:mb-10 sm:gap-4">
         {podium.map(({ entry, place, height, tone }) => (
           <Link
             key={entry.trip.id}
@@ -94,19 +94,19 @@ export function Leaderboard({ trips }: { trips: Trip[] }) {
               </span>
             </div>
 
-            <p className="line-clamp-2 text-center text-[15px] font-semibold leading-tight">
+            <p className="line-clamp-2 text-center text-[12px] font-semibold leading-tight sm:text-[15px]">
               {entry.trip.title}
             </p>
-            <p className="mt-1 text-[13px] text-faint">{entry.trip.author.name}</p>
+            <p className="mt-1 hidden text-[13px] text-faint sm:block">{entry.trip.author.name}</p>
 
             <div
               className={cn(
-                'mt-3 flex w-full items-start justify-center rounded-t-[14px] border-x border-t border-white/10 bg-gradient-to-b to-transparent pt-3',
+                'mt-2 flex w-full items-start justify-center rounded-t-[14px] border-x border-t border-white/10 bg-gradient-to-b to-transparent pt-2 sm:mt-3 sm:pt-3',
                 height,
                 tone,
               )}
             >
-              <span className="text-[22px] font-extrabold tabular-nums">{entry.score}</span>
+              <span className="text-[17px] font-extrabold tabular-nums sm:text-[22px]">{entry.score}</span>
             </div>
           </Link>
         ))}
@@ -117,7 +117,7 @@ export function Leaderboard({ trips }: { trips: Trip[] }) {
         {rest.map((entry, i) => (
           <li
             key={entry.trip.id}
-            className="flex flex-wrap items-center gap-4 rounded-[18px] border border-white/10 bg-surface p-3 pr-5 lift"
+            className="flex flex-wrap items-center gap-3 rounded-[18px] border border-white/10 bg-surface p-3 lift sm:gap-4 sm:pr-5"
           >
             <span className="w-8 text-center text-[17px] font-extrabold tabular-nums text-faint">
               {i + 4}

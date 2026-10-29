@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
+import { ShareAtlas } from '@/components/share-atlas';
 import type { GlobeMarker } from '@/components/ui/3d-globe';
 import { COUNTRY_NAMES, countriesVisited, type Trip } from '@/lib/trips';
 
@@ -15,7 +16,7 @@ import { COUNTRY_NAMES, countriesVisited, type Trip } from '@/lib/trips';
 const Globe3D = dynamic(() => import('@/components/ui/3d-globe').then((m) => m.Globe3D), {
   ssr: false,
   loading: () => (
-    <div className="grid h-[560px] place-items-center rounded-[20px] border border-white/10 bg-surface">
+    <div className="grid h-[360px] place-items-center rounded-[20px] border border-white/10 bg-surface sm:h-[460px] lg:h-[560px]">
       <p className="text-sm text-faint">Spinning up the globe…</p>
     </div>
   ),
@@ -26,6 +27,13 @@ const TOTAL_COUNTRIES = 195;
 export function Atlas({ trips, owner }: { trips: Trip[]; owner: { name: string; handle: string } }) {
   const [activeSlug, setActiveSlug] = useState(trips[0]?.slug ?? null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const globeWrapRef = useRef<HTMLDivElement | null>(null);
+
+  /** The share card draws the live globe exactly as the viewer has spun it. */
+  const getGlobeCanvas = useCallback(
+    () => globeWrapRef.current?.querySelector('canvas') ?? null,
+    [],
+  );
 
   /**
    * One marker per stop, carrying its trip's cover photo. `label` is what the globe shows on
@@ -85,13 +93,13 @@ export function Atlas({ trips, owner }: { trips: Trip[]; owner: { name: string; 
   );
 
   return (
-    <main className="mx-auto max-w-7xl px-6 pb-24 sm:px-10">
-      <section className="flex flex-wrap items-end gap-5 pb-7 pt-12">
+    <main className="mx-auto max-w-7xl px-4 pb-24 sm:px-10">
+      <section className="flex flex-wrap items-end gap-4 pb-6 pt-8 sm:gap-5 sm:pb-7 sm:pt-12">
         <div className="min-w-0 flex-[999_1_420px]">
           <p className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
             {owner.name} · @{owner.handle}
           </p>
-          <h1 className="text-[52px] font-extrabold leading-[0.98] tracking-[-0.04em]">
+          <h1 className="text-[38px] font-extrabold leading-[0.98] tracking-[-0.04em] sm:text-[52px]">
             My atlas<span className="text-clay">.</span>
           </h1>
           <p className="mt-3 max-w-xl text-[17px] text-neutral-400">
@@ -103,7 +111,10 @@ export function Atlas({ trips, owner }: { trips: Trip[]; owner: { name: string; 
 
       <div className="flex flex-wrap items-start gap-7">
         <div className="min-w-0 flex-[999_1_560px]">
-          <div className="relative h-[560px] overflow-hidden rounded-[20px] border border-white/10 bg-surface lift">
+          <div
+            ref={globeWrapRef}
+            className="relative h-[360px] overflow-hidden rounded-[20px] border border-white/10 bg-surface lift sm:h-[460px] lg:h-[560px]"
+          >
             <Globe3D
               markers={markers}
               config={globeConfig}
@@ -125,7 +136,7 @@ export function Atlas({ trips, owner }: { trips: Trip[]; owner: { name: string; 
               Ground covered
             </p>
             <div className="mb-3.5 mt-3 flex items-baseline gap-2.5">
-              <span className="text-[54px] font-extrabold leading-none tracking-[-0.04em]">
+              <span className="text-[44px] font-extrabold leading-none tracking-[-0.04em] sm:text-[54px]">
                 {visited.length}
               </span>
               <span className="text-base text-neutral-400">of {TOTAL_COUNTRIES} countries</span>
@@ -152,6 +163,20 @@ export function Atlas({ trips, owner }: { trips: Trip[]; owner: { name: string; 
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5">
                 {markers.length} stops
               </span>
+            </div>
+
+            <div className="mt-5">
+              <ShareAtlas
+                stats={{
+                  name: owner.name,
+                  handle: owner.handle,
+                  countries: visited,
+                  trips: trips.length,
+                  days,
+                  stops: markers.length,
+                }}
+                getGlobeCanvas={getGlobeCanvas}
+              />
             </div>
           </div>
 

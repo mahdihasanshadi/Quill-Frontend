@@ -72,7 +72,7 @@ export function TripRenderer({
 
       <div
         className={cn(
-          'mx-auto flex flex-col px-6 pb-16 sm:px-10',
+          'mx-auto flex w-full flex-col px-4 pb-16 sm:px-10',
           WIDTHS[theme.width],
           d.gap,
           theme.heroStyle === 'full' ? 'pt-12' : 'pt-10',
@@ -173,7 +173,7 @@ function Hero({
 
   if (theme.heroStyle === 'split') {
     return (
-      <header className="grid grid-cols-1 items-center gap-8 px-6 pt-12 sm:px-10 md:grid-cols-2">
+      <header className="grid grid-cols-1 items-center gap-6 px-4 pt-8 sm:gap-8 sm:px-10 sm:pt-12 md:grid-cols-2">
         {title}
         <Figure trip={trip} theme={theme} className={cn('w-full', h.framed)} rounded />
       </header>
@@ -182,7 +182,7 @@ function Hero({
 
   if (theme.heroStyle === 'framed') {
     return (
-      <header className="px-6 pt-12 sm:px-10">
+      <header className="px-4 pt-8 sm:px-10 sm:pt-12">
         <Figure trip={trip} theme={theme} className={cn('w-full', h.framed)} rounded />
         <div className={cn('mx-auto pt-8', centered && 'text-center')}>{title}</div>
       </header>
@@ -191,7 +191,7 @@ function Hero({
 
   if (theme.heroStyle === 'stacked') {
     return (
-      <header className="px-6 pt-12 sm:px-10">
+      <header className="px-4 pt-8 sm:px-10 sm:pt-12">
         <div className={cn('mx-auto pb-8', centered && 'text-center')}>{title}</div>
         <Figure trip={trip} theme={theme} className={cn('w-full', h.framed)} rounded />
       </header>
@@ -203,7 +203,7 @@ function Hero({
     <header className="relative">
       <Figure trip={trip} theme={theme} className={cn('w-full', h.full)} />
       <div
-        className="absolute inset-x-0 bottom-0 px-6 pb-10 pt-32 sm:px-10"
+        className="absolute inset-x-0 bottom-0 px-4 pb-8 pt-24 sm:px-10 sm:pb-10 sm:pt-32"
         style={{
           background: `linear-gradient(to top, rgba(0,0,0,${theme.overlay / 100}) 8%, rgba(0,0,0,${
             theme.overlay / 220

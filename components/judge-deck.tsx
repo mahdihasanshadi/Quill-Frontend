@@ -44,9 +44,9 @@ export function JudgeDeck({ trips }: { trips: Trip[] }) {
   if (!deck.length) return null;
 
   return (
-    <div className="flex flex-wrap items-start justify-center gap-10">
-      <div className="flex-[0_1_440px]">
-        <div className="relative h-[560px]">
+    <div className="flex flex-wrap items-start justify-center gap-6 sm:gap-10">
+      <div className="w-full flex-[0_1_440px]">
+        <div className="relative h-[520px] sm:h-[560px]">
           {deck
             .map((trip, depth) => ({ trip, depth }))
             .reverse()
@@ -70,7 +70,7 @@ export function JudgeDeck({ trips }: { trips: Trip[] }) {
                     className="absolute inset-x-0 overflow-hidden rounded-[20px] border border-white/10 bg-surface p-3 lift"
                   >
                     <div
-                      className="dither relative h-[330px] overflow-hidden rounded-[16px]"
+                      className="dither relative h-[280px] overflow-hidden rounded-[16px] sm:h-[330px]"
                       style={{ background: trip.gradient }}
                     >
                       <img src={trip.image} alt="" className="size-full object-cover opacity-90" />
@@ -146,7 +146,7 @@ export function JudgeDeck({ trips }: { trips: Trip[] }) {
         </div>
       </div>
 
-      <aside className="flex-[0_1_300px] rounded-[20px] border border-white/10 bg-surface p-6 lift">
+      <aside className="w-full flex-[0_1_300px] rounded-[20px] border border-white/10 bg-surface p-5 lift sm:p-6">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">This session</p>
         <div className="mb-5 mt-3.5 flex items-baseline gap-2.5">
           <span className="text-[44px] font-extrabold tracking-[-0.04em]">

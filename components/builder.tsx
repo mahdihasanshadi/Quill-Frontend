@@ -14,12 +14,15 @@ import {
   Plus,
   RotateCcw,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
+  X,
   Type as TypeIcon,
 } from 'lucide-react';
 
 import { Notch, type NotchItem } from '@/components/ui/notch';
+import { useIsNarrow } from '@/lib/use-media';
 import { TripRenderer } from '@/components/trip-renderer';
 import { Group, Segmented, Slider, Swatches, Toggle } from '@/components/builder-controls';
 import { cn } from '@/lib/utils';
@@ -53,6 +56,8 @@ export function Builder({ trip }: { trip: Trip }) {
   const [device, setDevice] = useState<'desktop' | 'phone'>('desktop');
   const [tab, setTab] = useState<Tab>('Design');
   const [copied, setCopied] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const narrow = useIsNarrow();
 
   const set = <K extends keyof TripTheme>(key: K, value: TripTheme[K]) =>
     setTheme((t) => ({ ...t, [key]: value }));
@@ -177,137 +182,8 @@ export function Builder({ trip }: { trip: Trip }) {
     },
   ];
 
-  return (
-    <div className="min-h-screen">
-      <header className="sticky top-[61px] z-30 border-b border-white/8 bg-ink/80 backdrop-blur-xl">
-        <div className="flex flex-wrap items-center gap-4 px-6 py-3">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">Draft</p>
-            <p className="truncate text-[17px] font-semibold tracking-[-0.015em]">{trip.title}</p>
-          </div>
-
-          <div className="flex-1" />
-
-          <button
-            type="button"
-            onClick={() => setTheme(randomTheme())}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/14 px-3.5 text-[13px] font-medium hover:bg-white/7"
-          >
-            <Shuffle className="size-4" aria-hidden />
-            Surprise me
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTheme(DEFAULT_THEME)}
-            aria-label="Reset the design"
-            className="inline-flex size-10 items-center justify-center rounded-xl border border-white/14 hover:bg-white/7"
-          >
-            <RotateCcw className="size-4" aria-hidden />
-          </button>
-
-          <button
-            type="button"
-            onClick={copyTheme}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/14 px-3.5 text-[13px] font-medium hover:bg-white/7"
-          >
-            {copied ? <Check className="size-4 text-teal" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-            {copied ? 'Copied' : 'Theme JSON'}
-          </button>
-
-          <div className="inline-flex gap-0.5 rounded-full border border-white/10 bg-white/5 p-1">
-            {(['desktop', 'phone'] as const).map((dv) => (
-              <button
-                key={dv}
-                type="button"
-                onClick={() => setDevice(dv)}
-                aria-pressed={device === dv}
-                className={cn(
-                  'rounded-full px-3.5 py-1.5 text-[13px] font-medium capitalize transition-colors',
-                  device === dv ? 'bg-bone text-ink' : 'text-neutral-300 hover:text-bone',
-                )}
-              >
-                {dv}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="inline-flex min-h-10 items-center rounded-xl px-4 text-sm font-semibold text-ink"
-            style={{ background: theme.accent }}
-          >
-            Publish
-          </button>
-        </div>
-      </header>
-
-      <div className="flex flex-wrap items-start gap-5 px-6 pb-48 pt-5">
-        {/* ------------------------------------------------ blocks rail */}
-        <aside className="flex-[1_1_200px] rounded-[20px] border border-white/10 bg-surface p-4 lift">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">Add a block</p>
-          <div className="mt-3 flex flex-col gap-2">
-            {BLOCK_KINDS.map((b) => (
-              <button
-                key={b.type}
-                type="button"
-                onClick={() => addBlock(b.type)}
-                className="flex items-center gap-2.5 rounded-[14px] border border-white/8 bg-white/[0.03] px-3 py-2.5 text-left text-sm font-medium transition-colors hover:border-white/20 hover:bg-white/[0.07]"
-              >
-                <span className="size-6 rounded-lg" style={{ background: b.swatch }} aria-hidden />
-                {b.label}
-                <Plus className="ml-auto size-4 text-faint" aria-hidden />
-              </button>
-            ))}
-          </div>
-
-          <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
-            On the page
-          </p>
-          <ol className="mt-3 flex flex-col gap-1">
-            {blocks.map((b) => (
-              <li
-                key={b.id}
-                className={cn(
-                  'group flex items-center gap-1 rounded-lg px-1 transition-colors',
-                  selected === b.id ? 'bg-white/10' : 'hover:bg-white/5',
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => setSelected(b.id)}
-                  className="flex-1 truncate py-2 text-left text-[13px] capitalize"
-                >
-                  {b.type}
-                </button>
-                <button type="button" onClick={() => move(b.id, -1)} aria-label={`Move ${b.type} up`} className="p-1 text-faint hover:text-bone">
-                  <ArrowUp className="size-3.5" aria-hidden />
-                </button>
-                <button type="button" onClick={() => move(b.id, 1)} aria-label={`Move ${b.type} down`} className="p-1 text-faint hover:text-bone">
-                  <ArrowDown className="size-3.5" aria-hidden />
-                </button>
-                <button type="button" onClick={() => remove(b.id)} aria-label={`Remove ${b.type}`} className="p-1 text-faint hover:text-clay">
-                  <Trash2 className="size-3.5" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ol>
-        </aside>
-
-        {/* ------------------------------------------------ live preview */}
-        <main className="min-w-0 flex-[999_1_560px]">
-          <div
-            className={cn(
-              'mx-auto overflow-hidden rounded-[20px] border border-white/10 lift transition-[max-width] duration-300',
-              device === 'phone' ? 'max-w-[400px]' : 'max-w-none',
-            )}
-          >
-            <TripRenderer trip={previewTrip} theme={theme} />
-          </div>
-        </main>
-
-        {/* ------------------------------------------------ inspector */}
-        <aside className="flex-[1_1_270px] overflow-hidden rounded-[20px] border border-white/10 bg-surface lift">
+  const inspector = (
+    <>
           <div className="flex gap-0.5 overflow-x-auto border-b border-white/8 p-2">
             {TABS.map((t) => (
               <button
@@ -450,10 +326,218 @@ export function Builder({ trip }: { trip: Trip }) {
               </p>
             </Group>
           )}
+            </>
+  );
+
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-[61px] z-30 border-b border-white/8 bg-ink/80 backdrop-blur-xl">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">Draft</p>
+            <p className="truncate text-[17px] font-semibold tracking-[-0.015em]">{trip.title}</p>
+          </div>
+
+          <div className="flex-1" />
+
+          <button
+            type="button"
+            onClick={() => setTheme(randomTheme())}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/14 px-3 text-[13px] font-medium hover:bg-white/7 sm:px-3.5"
+          >
+            <Shuffle className="size-4" aria-hidden />
+            <span className="hidden sm:inline">Surprise me</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTheme(DEFAULT_THEME)}
+            aria-label="Reset the design"
+            className="inline-flex size-10 items-center justify-center rounded-xl border border-white/14 hover:bg-white/7"
+          >
+            <RotateCcw className="size-4" aria-hidden />
+          </button>
+
+          <button
+            type="button"
+            onClick={copyTheme}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/14 px-3 text-[13px] font-medium hover:bg-white/7 sm:px-3.5"
+          >
+            {copied ? <Check className="size-4 text-teal" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+            <span className="hidden sm:inline">{copied ? 'Copied' : 'Theme JSON'}</span>
+          </button>
+
+          <div className="hidden gap-0.5 rounded-full border border-white/10 bg-white/5 p-1 lg:inline-flex">
+            {(['desktop', 'phone'] as const).map((dv) => (
+              <button
+                key={dv}
+                type="button"
+                onClick={() => setDevice(dv)}
+                aria-pressed={device === dv}
+                className={cn(
+                  'rounded-full px-3.5 py-1.5 text-[13px] font-medium capitalize transition-colors',
+                  device === dv ? 'bg-bone text-ink' : 'text-neutral-300 hover:text-bone',
+                )}
+              >
+                {dv}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className="inline-flex min-h-10 items-center rounded-xl px-4 text-sm font-semibold text-ink"
+            style={{ background: theme.accent }}
+          >
+            Publish
+          </button>
+        </div>
+      </header>
+
+      <div className="flex flex-wrap items-start gap-5 px-3 pb-48 pt-4 sm:px-6 sm:pt-5">
+        {/* ------------------------------------------------ blocks rail */}
+        <aside className="hidden flex-[1_1_200px] rounded-[20px] border border-white/10 bg-surface p-4 lift lg:block">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">Add a block</p>
+          <div className="mt-3 flex flex-col gap-2">
+            {BLOCK_KINDS.map((b) => (
+              <button
+                key={b.type}
+                type="button"
+                onClick={() => addBlock(b.type)}
+                className="flex items-center gap-2.5 rounded-[14px] border border-white/8 bg-white/[0.03] px-3 py-2.5 text-left text-sm font-medium transition-colors hover:border-white/20 hover:bg-white/[0.07]"
+              >
+                <span className="size-6 rounded-lg" style={{ background: b.swatch }} aria-hidden />
+                {b.label}
+                <Plus className="ml-auto size-4 text-faint" aria-hidden />
+              </button>
+            ))}
+          </div>
+
+          <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
+            On the page
+          </p>
+          <ol className="mt-3 flex flex-col gap-1">
+            {blocks.map((b) => (
+              <li
+                key={b.id}
+                className={cn(
+                  'group flex items-center gap-1 rounded-lg px-1 transition-colors',
+                  selected === b.id ? 'bg-white/10' : 'hover:bg-white/5',
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelected(b.id)}
+                  className="flex-1 truncate py-2 text-left text-[13px] capitalize"
+                >
+                  {b.type}
+                </button>
+                <button type="button" onClick={() => move(b.id, -1)} aria-label={`Move ${b.type} up`} className="p-1 text-faint hover:text-bone">
+                  <ArrowUp className="size-3.5" aria-hidden />
+                </button>
+                <button type="button" onClick={() => move(b.id, 1)} aria-label={`Move ${b.type} down`} className="p-1 text-faint hover:text-bone">
+                  <ArrowDown className="size-3.5" aria-hidden />
+                </button>
+                <button type="button" onClick={() => remove(b.id)} aria-label={`Remove ${b.type}`} className="p-1 text-faint hover:text-clay">
+                  <Trash2 className="size-3.5" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ol>
+        </aside>
+
+        {/* ------------------------------------------------ live preview */}
+        <main className="min-w-0 flex-[999_1_560px]">
+          <div
+            className={cn(
+              'mx-auto overflow-hidden rounded-[20px] border border-white/10 lift transition-[max-width] duration-300',
+              device === 'phone' ? 'max-w-[400px]' : 'max-w-none',
+            )}
+          >
+            <TripRenderer trip={previewTrip} theme={theme} />
+          </div>
+        </main>
+
+        {/* ------------------------------------------------ inspector */}
+        <aside className="hidden flex-[1_1_270px] overflow-hidden rounded-[20px] border border-white/10 bg-surface lift lg:block">
+          {inspector}
         </aside>
       </div>
 
-      <Notch items={notchItems} position="bottom" accentColor={theme.accent} showSelectedValue />
+
+      {/* ------------------------------------------------ mobile controls */}
+      {narrow && (
+        <>
+          {/* One thumb-sized button opens the whole inspector. */}
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-full px-5 py-3.5 text-[15px] font-semibold text-ink shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)]"
+            style={{ background: theme.accent }}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
+            Customise
+          </button>
+
+          {sheetOpen && (
+            <div className="fixed inset-0 z-50 flex flex-col justify-end">
+              <button
+                type="button"
+                aria-label="Close the customiser"
+                onClick={() => setSheetOpen(false)}
+                className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              />
+              <div className="relative max-h-[78vh] overflow-y-auto rounded-t-[24px] border-t border-white/12 bg-surface pb-8">
+                <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/8 bg-surface/95 px-4 py-3 backdrop-blur-md">
+                  <span className="text-[15px] font-semibold">Customise</span>
+                  <div className="flex-1" />
+                  <button
+                    type="button"
+                    onClick={() => setTheme(randomTheme())}
+                    aria-label="Surprise me"
+                    className="inline-flex size-9 items-center justify-center rounded-full border border-white/14"
+                  >
+                    <Shuffle className="size-4" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSheetOpen(false)}
+                    aria-label="Close"
+                    className="inline-flex size-9 items-center justify-center rounded-full border border-white/14"
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </div>
+                <div className="border-b border-white/8 px-4 py-4">
+                  <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
+                    Add a block
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {BLOCK_KINDS.map((b) => (
+                      <button
+                        key={b.type}
+                        type="button"
+                        onClick={() => addBlock(b.type)}
+                        className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-2 text-[13px] font-medium"
+                      >
+                        <span className="size-3.5 rounded-full" style={{ background: b.swatch }} aria-hidden />
+                        {b.label}
+                        <Plus className="size-3.5 text-faint" aria-hidden />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {inspector}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* The notch is a pointer instrument — on a phone the sheet above replaces it. */}
+      {!narrow && (
+        <Notch items={notchItems} position="bottom" accentColor={theme.accent} showSelectedValue />
+      )}
     </div>
   );
 }

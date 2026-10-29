@@ -28,12 +28,12 @@ export function GalleryViews({ trips }: { trips: Trip[] }) {
 
   return (
     <>
-      <section className="flex flex-wrap items-end gap-5 pb-7 pt-12">
+      <section className="flex flex-wrap items-end gap-4 pb-6 pt-8 sm:gap-5 sm:pb-7 sm:pt-12">
         <div className="min-w-0 flex-[999_1_420px]">
           <p className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
             {current.blurb}
           </p>
-          <h1 className="text-[52px] font-extrabold leading-[0.98] tracking-[-0.04em]">
+          <h1 className="text-[38px] font-extrabold leading-[0.98] tracking-[-0.04em] sm:text-[52px]">
             Trip gallery<span className="text-clay">.</span>
           </h1>
         </div>
@@ -50,7 +50,7 @@ export function GalleryViews({ trips }: { trips: Trip[] }) {
               onClick={() => setView(id)}
               aria-pressed={view === id}
               className={cn(
-                'inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors',
+                'inline-flex min-h-10 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors sm:px-4',
                 view === id ? 'bg-bone text-ink' : 'text-neutral-300 hover:text-bone',
               )}
             >
@@ -91,7 +91,7 @@ export function GalleryViews({ trips }: { trips: Trip[] }) {
       )}
 
       {view === 'reel' && (
-        <div className="relative h-full w-full overflow-hidden py-10">
+        <div className="relative h-full w-full overflow-hidden py-4 sm:py-10">
           <Carousel
             slides={shown.map((t) => ({
               title: t.title,
