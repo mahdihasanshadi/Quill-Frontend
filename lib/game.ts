@@ -27,20 +27,48 @@ function hash(s: string): number {
 export type Puzzle = {
   date: string;
   number: number;
+  round: number;
   trip: Trip;
   location: TripLocation;
 };
 
 const EPOCH = Date.UTC(2026, 0, 1);
 
-export function puzzleFor(date = today()): Puzzle {
-  const pool = TRIPS.flatMap((trip) => trip.locations.map((location) => ({ trip, location })));
-  const pick = pool[hash(date) % pool.length]!;
-  const number = Math.floor((new Date(`${date}T00:00:00Z`).getTime() - EPOCH) / 86_400_000) + 1;
-  return { date, number, trip: pick.trip, location: pick.location };
+/** Photographs in a day's session. */
+export const ROUNDS = 5;
+
+/**
+ * Guesses per photograph.
+ *
+ * Three, not five. A session is now five rounds, and five guesses each would be twenty-five
+ * country searches for one day's play — long enough that people quit mid-session, which is
+ * worse than losing a round. Three keeps a round tense and the whole session near two minutes.
+ */
+export const MAX_GUESSES = 3;
+
+export function dayNumber(date = today()): number {
+  return Math.floor((new Date(`${date}T00:00:00Z`).getTime() - EPOCH) / 86_400_000) + 1;
 }
 
-export const MAX_GUESSES = 5;
+/**
+ * The day's five photographs.
+ *
+ * Seeded off the date so every player gets the same session without a server, and drawn
+ * without replacement so the same place never appears twice in one sitting.
+ */
+export function puzzlesFor(date = today()): Puzzle[] {
+  const pool = TRIPS.flatMap((trip) => trip.locations.map((location) => ({ trip, location })));
+  const remaining = [...pool];
+  const out: Puzzle[] = [];
+  const number = dayNumber(date);
+
+  for (let round = 0; round < Math.min(ROUNDS, pool.length); round++) {
+    const idx = hash(`${date}:${round}`) % remaining.length;
+    const pick = remaining.splice(idx, 1)[0]!;
+    out.push({ date, number, round: round + 1, trip: pick.trip, location: pick.location });
+  }
+  return out;
+}
 
 /** Distance bands, used for both the on-screen hint and the shareable grid. */
 export const BANDS = [
@@ -81,10 +109,14 @@ export const searchCountries = (q: string): Country[] => {
  * Deliberately spoiler-free: squares and a guess count, never the place. A share that gives the
  * answer away is one nobody can post.
  */
-export function shareGrid(puzzle: Puzzle, guesses: Guess[], won: boolean): string {
-  const rows = guesses.map((g) => (g.correct ? '🎯' : bandFor(g.km).square)).join('\n');
-  const score = won ? `${guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
-  return `Quill · Where in the world? #${puzzle.number} ${score}\n\n${rows}`;
+export type RoundResult = { squares: string[]; won: boolean };
+
+export function shareGrid(number: number, rounds: RoundResult[]): string {
+  const solved = rounds.filter((r) => r.won).length;
+  const rows = rounds
+    .map((r) => r.squares.join('') + '⬛'.repeat(Math.max(0, MAX_GUESSES - r.squares.length)))
+    .join('\n');
+  return `Quill · Where in the world? #${number}\n${solved}/${rounds.length} found\n\n${rows}`;
 }
 
 /* ------------------------------------------------- streaks (local only) */
@@ -95,8 +127,8 @@ export type PlayRecord = {
   best: number;
   played: number;
   won: number;
-  /** Today's finished state, so a refresh cannot re-roll the same puzzle. */
-  results: Record<string, { guesses: string[]; won: boolean }>;
+  /** Finished sessions by date, so a refresh cannot hand out a second attempt. */
+  results: Record<string, { rounds: RoundResult[]; solved: number }>;
 };
 
 const KEY = 'quill.play.v1';
@@ -136,33 +168,32 @@ function yesterdayOf(date: string): string {
   return today(d);
 }
 
-export function recordResult(
-  date: string,
-  guesses: Guess[],
-  won: boolean,
-): PlayRecord {
+/** Called once, when a whole session of rounds is finished. */
+export function recordSession(date: string, rounds: RoundResult[]): PlayRecord {
   const prev = loadPlay();
   if (prev.results[date]) return prev; // already recorded; never double-count
 
-  // A streak counts consecutive days *played*, not days won — punishing a hard puzzle with a
+  // A streak counts consecutive days *played*, not days won — punishing a hard session with a
   // broken streak is how daily games lose the people who were enjoying them.
   const continued = prev.lastPlayed === yesterdayOf(date);
   const streak = continued ? prev.streak + 1 : 1;
+  const solved = rounds.filter((r) => r.won).length;
 
   const next: PlayRecord = {
     lastPlayed: date,
     streak,
     best: Math.max(prev.best, streak),
-    played: prev.played + 1,
-    won: prev.won + (won ? 1 : 0),
-    results: {
-      ...prev.results,
-      [date]: { guesses: guesses.map((g) => (g.correct ? '🎯' : bandFor(g.km).square)), won },
-    },
+    // Counted per photograph, not per session, so the overall percentage means "places found".
+    played: prev.played + rounds.length,
+    won: prev.won + solved,
+    results: { ...prev.results, [date]: { rounds, solved } },
   };
   save(next);
   return next;
 }
+
+export const squaresFor = (guesses: Guess[]): string[] =>
+  guesses.map((g) => (g.correct ? '🎯' : bandFor(g.km).square));
 
 /** A streak only survives if you played yesterday — otherwise today starts a new one. */
 export function liveStreak(record: PlayRecord, date = today()): number {
