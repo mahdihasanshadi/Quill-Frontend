@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
@@ -28,6 +28,61 @@ export function Atlas({ trips, owner }: { trips: Trip[]; owner: { name: string; 
   const [activeSlug, setActiveSlug] = useState(trips[0]?.slug ?? null);
   const [hovered, setHovered] = useState<string | null>(null);
   const globeWrapRef = useRef<HTMLDivElement | null>(null);
+  const [globeReady, setGlobeReady] = useState(false);
+
+  /**
+   * Hold the placeholder until the globe has actually drawn something.
+   *
+   * The obvious signal — preloading the earth texture and lifting on `onload` — is wrong:
+   * once the image is cached that fires immediately while three.js still has to decode it,
+   * upload it to the GPU and render a frame, so the placeholder vanished and left the same
+   * empty black box it was meant to cover. Sampling the canvas is the honest test, because
+   * the question being asked is literally "is there anything on screen yet". The drawing
+   * buffer is preserved for the share card, which is what makes it readable at all.
+   */
+  useEffect(() => {
+    let timer = 0;
+    let stopped = false;
+
+    const painted = () => {
+      const canvas = globeWrapRef.current?.querySelector('canvas');
+      if (!canvas || !canvas.width) return false;
+      try {
+        const probe = document.createElement('canvas');
+        probe.width = 48;
+        probe.height = 48;
+        const ctx = probe.getContext('2d');
+        if (!ctx) return false;
+        ctx.drawImage(canvas, 0, 0, 48, 48);
+        const { data } = ctx.getImageData(0, 0, 48, 48);
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i]! > 12 || data[i + 1]! > 12 || data[i + 2]! > 12) return true;
+        }
+      } catch {
+        // A tainted or not-yet-ready canvas: fall through and try again.
+      }
+      return false;
+    };
+
+    const poll = () => {
+      if (stopped) return;
+      if (painted()) {
+        setGlobeReady(true);
+        return;
+      }
+      timer = window.setTimeout(poll, 250);
+    };
+    poll();
+
+    // Never trap the viewer behind a placeholder: if WebGL fails outright, show the panel.
+    const bail = window.setTimeout(() => setGlobeReady(true), 25_000);
+
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      window.clearTimeout(bail);
+    };
+  }, []);
 
   /** The share card draws the live globe exactly as the viewer has spun it. */
   const getGlobeCanvas = useCallback(
@@ -121,6 +176,15 @@ export function Atlas({ trips, owner }: { trips: Trip[]; owner: { name: string; 
               onMarkerClick={handleMarkerClick}
               onMarkerHover={handleMarkerHover}
             />
+
+            {!globeReady && (
+              <div className="absolute inset-0 grid place-items-center bg-surface">
+                <div className="flex flex-col items-center gap-4">
+                  <div className="size-28 animate-pulse rounded-full bg-gradient-to-br from-[#2a4a6a] via-[#1b2c3d] to-[#101317] ring-1 ring-white/10" />
+                  <p className="text-sm text-faint">Bringing the world into focus…</p>
+                </div>
+              </div>
+            )}
 
             {hovered && (
               <p className="pointer-events-none absolute bottom-4 left-4 rounded-full border border-white/14 bg-ink/80 px-3.5 py-2 text-[13px] backdrop-blur-sm">

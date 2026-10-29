@@ -146,7 +146,26 @@ export function loadPlay(): PlayRecord {
   if (typeof window === 'undefined') return EMPTY;
   try {
     const raw = window.localStorage.getItem(KEY);
-    return raw ? { ...EMPTY, ...(JSON.parse(raw) as PlayRecord) } : EMPTY;
+    if (!raw) return EMPTY;
+    const parsed = { ...EMPTY, ...(JSON.parse(raw) as PlayRecord) };
+
+    /**
+     * Drop anything that is not the current shape.
+     *
+     * This store predates rounds: sessions used to be saved as `{ guesses, won }` for a single
+     * puzzle, and a record written then has no `rounds` array. Reading one crashed the page on
+     * load — the browser had the old data, the new code assumed the new shape, and nothing in
+     * between checked. Whatever is left over, the player gets a working game today; the worst
+     * case is one forgotten day.
+     */
+    const results: PlayRecord['results'] = {};
+    for (const [date, value] of Object.entries(parsed.results ?? {})) {
+      if (value && Array.isArray((value as { rounds?: unknown }).rounds)) {
+        results[date] = value;
+      }
+    }
+
+    return { ...parsed, results };
   } catch {
     // Private windows and blocked storage both land here; the game still plays, it just
     // forgets. Losing a streak is better than a blank screen.

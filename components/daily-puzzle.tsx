@@ -57,8 +57,11 @@ export function DailyPuzzle() {
   useEffect(() => {
     const r = loadPlay();
     setRecord(r);
+    // Belt and braces alongside the sanitising in loadPlay: a stored session is only honoured
+    // if it actually carries rounds, so no shape of saved data can leave this component
+    // rendering a summary over nothing.
     const done = r.results[date];
-    if (done) {
+    if (done && Array.isArray(done.rounds) && done.rounds.length > 0) {
       setResults(done.rounds);
       setFinished(true);
     }

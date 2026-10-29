@@ -15,8 +15,22 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className="bg-ink text-bone antialiased">
+    /**
+     * `suppressHydrationWarning` on these two elements only.
+     *
+     * Browser extensions write their own attributes onto <html> and <body> before React
+     * hydrates — Grammarly adds `data-gr-ext-installed` and `data-new-gr-c-s-check-loaded`,
+     * password managers and theme switchers do the same thing. The server markup cannot
+     * possibly contain them, so React reports an attribute mismatch for a page that is
+     * perfectly correct.
+     *
+     * This is the narrow, documented fix: it silences the warning for the attributes of these
+     * two elements and nothing else. Children still hydrate normally, so a genuine mismatch
+     * inside the app is still reported. Do not spread this onto app components to quieten a
+     * warning — there it would be hiding a real bug.
+     */
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <body className="bg-ink text-bone antialiased" suppressHydrationWarning>
         <SiteNav />
         {children}
       </body>
