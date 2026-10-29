@@ -1,41 +1,24 @@
 import type { Metadata } from 'next';
-import { Inter, Source_Serif_4 } from 'next/font/google';
-import { SessionProvider } from '@/src/features/auth/application/session-context';
-import { QueryProvider } from '@/src/shared/presentation/providers/query-provider';
-import { SiteHeader } from '@/src/shared/presentation/layout/site-header';
+import { Inter } from 'next/font/google';
+
+import { SiteNav } from '@/components/site-nav';
+
 import './globals.css';
 
-const sans = Inter({
-  subsets: ['latin'],
-  variable: '--font-sans',
-  display: 'swap',
-});
-
-const serif = Source_Serif_4({
-  subsets: ['latin'],
-  variable: '--font-serif',
-  display: 'swap',
-});
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Quill',
-  description: 'A place to write and read.',
+  title: 'Quill — trip journals',
+  description:
+    'Build a trip journal out of real pieces — days, routes, galleries, hard-won tips — then show it off.',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className={`${sans.variable} ${serif.variable}`}>
-        <QueryProvider>
-          <SessionProvider>
-            <SiteHeader />
-            {children}
-          </SessionProvider>
-        </QueryProvider>
+    <html lang="en" className={inter.variable}>
+      <body className="bg-ink text-bone antialiased">
+        <SiteNav />
+        {children}
       </body>
     </html>
   );
