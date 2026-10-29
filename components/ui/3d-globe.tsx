@@ -464,16 +464,19 @@ function Scene({ markers, config, onMarkerClick, onMarkerHover }: SceneProps) {
 // Loading Fallback
 // ============================================================================
 
+/**
+ * Local change from the registry version: the fallback renders nothing instead of a drei
+ * <Html> overlay.
+ *
+ * drei 10.7.9's <Html> tears down its own React root on unmount. Under React 19 that unmount
+ * lands while React is still rendering — which is precisely what happens here the instant the
+ * earth textures resolve and Suspense swaps the fallback out. It throws
+ * `removeChild ... not a child of this node`, the error propagates up through the Canvas, and
+ * the whole globe renders as an empty black box. The page shows its own loading state around
+ * the canvas anyway, so nothing is lost by returning null.
+ */
 function LoadingFallback() {
-  return (
-    <Html center>
-      <div className="flex shrink-0 flex-col items-center gap-3">
-        <span className="inline-block shrink-0 text-sm text-neutral-400">
-          Loading globe...
-        </span>
-      </div>
-    </Html>
-  );
+  return null;
 }
 
 // ============================================================================

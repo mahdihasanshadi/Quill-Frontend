@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
@@ -50,6 +50,40 @@ export function Atlas({ trips, owner }: { trips: Trip[]; owner: { name: string; 
   const active = trips.find((t) => t.slug === activeSlug) ?? trips[0];
   const days = trips.reduce((sum, t) => sum + t.days, 0);
 
+  /**
+   * Config and handlers are memoised, and that is load-bearing rather than a micro-optimisation.
+   *
+   * Globe3D merges `config` through a useMemo keyed on the object itself, so a fresh literal
+   * each render re-renders the scene and remounts every marker. Each marker is a drei <Html>,
+   * which tears down its own React root on unmount — under React 19 that throws
+   * `removeChild ... not a child of this node` and kills the whole canvas. Selecting or
+   * hovering a pin re-renders this component, so with inline props the globe destroyed itself
+   * on first interaction. Stable references keep the markers mounted.
+   */
+  const globeConfig = useMemo(
+    () => ({
+      atmosphereColor: '#4da6ff',
+      atmosphereIntensity: 20,
+      bumpScale: 5,
+      autoRotateSpeed: 0.3,
+      backgroundColor: null,
+    }),
+    [],
+  );
+
+  const handleMarkerClick = useCallback(
+    (marker: GlobeMarker) => {
+      const trip = marker.label ? markerTrip.get(marker.label) : undefined;
+      if (trip) setActiveSlug(trip.slug);
+    },
+    [markerTrip],
+  );
+
+  const handleMarkerHover = useCallback(
+    (marker: GlobeMarker | null) => setHovered(marker?.label ?? null),
+    [],
+  );
+
   return (
     <main className="mx-auto max-w-7xl px-6 pb-24 sm:px-10">
       <section className="flex flex-wrap items-end gap-5 pb-7 pt-12">
@@ -72,18 +106,9 @@ export function Atlas({ trips, owner }: { trips: Trip[]; owner: { name: string; 
           <div className="relative h-[560px] overflow-hidden rounded-[20px] border border-white/10 bg-surface lift">
             <Globe3D
               markers={markers}
-              config={{
-                atmosphereColor: '#4da6ff',
-                atmosphereIntensity: 20,
-                bumpScale: 5,
-                autoRotateSpeed: 0.3,
-                backgroundColor: null,
-              }}
-              onMarkerClick={(marker) => {
-                const trip = marker.label ? markerTrip.get(marker.label) : undefined;
-                if (trip) setActiveSlug(trip.slug);
-              }}
-              onMarkerHover={(marker) => setHovered(marker?.label ?? null)}
+              config={globeConfig}
+              onMarkerClick={handleMarkerClick}
+              onMarkerHover={handleMarkerHover}
             />
 
             {hovered && (
