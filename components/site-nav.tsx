@@ -1,13 +1,17 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Globe2, LayoutGrid, Plus, Trophy } from 'lucide-react';
+import { Flame, Globe2, LayoutGrid, MapPinned, Plus, Target, Trophy } from 'lucide-react';
 
+import { liveStreak, loadPlay } from '@/lib/game';
 import { cn } from '@/lib/utils';
 
 const LINKS = [
   { href: '/', label: 'Gallery', Icon: LayoutGrid },
+  { href: '/play', label: 'Play', Icon: Target },
+  { href: '/bounties', label: 'Wanted', Icon: MapPinned },
   { href: '/leaderboard', label: 'Leaderboard', Icon: Trophy },
   { href: '/atlas', label: 'My atlas', Icon: Globe2 },
 ];
@@ -21,6 +25,11 @@ const LINKS = [
  */
 export function SiteNav() {
   const pathname = usePathname();
+  const [streak, setStreak] = useState(0);
+
+  // Read after mount: localStorage is not available during render on the server, and a streak
+  // that differs between the two would be a hydration mismatch.
+  useEffect(() => setStreak(liveStreak(loadPlay())), [pathname]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/8 bg-ink/70 backdrop-blur-xl">
@@ -45,21 +54,33 @@ export function SiteNav() {
                 className={cn(
                   'inline-flex items-center gap-2 rounded-full border transition-colors',
                   // icon-only square below sm, label from sm up
-                  'size-10 justify-center sm:size-auto sm:px-3.5 sm:py-1.5',
+                  'size-10 justify-center md:size-auto md:px-3.5 md:py-1.5',
                   'text-[13px] font-medium',
                   active
                     ? 'border-transparent bg-white/10 text-bone'
                     : 'border-white/10 bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-bone',
                 )}
               >
-                <Icon className="size-4 shrink-0 sm:hidden" aria-hidden />
-                <span className="hidden sm:inline">{label}</span>
+                <Icon className="size-4 shrink-0 md:hidden" aria-hidden />
+                <span className="hidden md:inline">{label}</span>
               </Link>
             );
           })}
         </nav>
 
         <div className="flex-1" />
+
+        {streak > 0 && (
+          <Link
+            href="/play"
+            aria-label={`${streak} day streak`}
+            title={`${streak} day streak`}
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-amber/30 bg-amber/10 px-3 text-[13px] font-semibold text-amber"
+          >
+            <Flame className="size-4" aria-hidden />
+            {streak}
+          </Link>
+        )}
 
         <Link
           href="/builder"

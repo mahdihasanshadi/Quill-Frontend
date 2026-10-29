@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { VoteBar } from '@/components/vote-bar';
+import { currentSeason, expertsByCountry } from '@/lib/game';
+import { COUNTRY_NAMES as COUNTRIES_BY_CODE } from '@/lib/trips';
 import { useVotes } from '@/lib/use-votes';
 import { cn } from '@/lib/utils';
 import { COUNTRY_NAMES, type Trip } from '@/lib/trips';
@@ -22,6 +24,8 @@ const RANGES = [
 export function Leaderboard({ trips }: { trips: Trip[] }) {
   const [range, setRange] = useState<(typeof RANGES)[number]['id']>('week');
   const { all } = useVotes();
+  const season = currentSeason();
+  const experts = expertsByCountry(trips);
 
   const ranked = [...trips]
     .map((t) => ({ trip: t, score: t.upvotes - t.downvotes + (all.get(t.id) ?? 0) }))
@@ -73,6 +77,33 @@ export function Leaderboard({ trips }: { trips: Trip[] }) {
             </button>
           ))}
         </div>
+      </section>
+
+      {/* The season is the reset: a board that never clears is unwinnable for anyone who
+          arrives late, which is everyone, eventually. */}
+      <section className="mb-8 rounded-[20px] border border-white/10 bg-surface p-5 lift">
+        <div className="flex flex-wrap items-center gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
+              Season {season.index}
+            </p>
+            <p className="mt-1 text-[20px] font-bold tracking-[-0.02em]">{season.name}</p>
+          </div>
+          <div className="flex-1" />
+          <p className="text-[14px] text-neutral-400">
+            Resets in <strong className="text-bone">{season.daysLeft} days</strong>
+          </p>
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/8">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-clay to-amber"
+            style={{ width: `${Math.round(season.progress * 100)}%` }}
+          />
+        </div>
+        <p className="mt-2.5 text-[13px] leading-relaxed text-faint">
+          Standings clear at the end of every season. Country titles carry over until somebody
+          takes them.
+        </p>
       </section>
 
       {/* podium */}
@@ -147,6 +178,50 @@ export function Leaderboard({ trips }: { trips: Trip[] }) {
           </li>
         ))}
       </ol>
+
+      {/* ------------------------------------------------ country titles */}
+      <section className="mt-12">
+        <h2 className="text-[26px] font-bold tracking-[-0.03em]">
+          Country titles<span className="text-clay">.</span>
+        </h2>
+        <p className="mt-2 max-w-xl text-[15px] text-neutral-400">
+          Whoever has the highest-scoring body of work in a country holds it. Out-score them and
+          it is yours — a thin margin is an invitation.
+        </p>
+
+        <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {experts.map((e) => (
+            <li
+              key={e.countryCode}
+              className="flex items-center gap-3.5 rounded-[18px] border border-white/10 bg-surface p-4 lift"
+            >
+              <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber to-clay text-[13px] font-bold text-ink">
+                {e.author.initial}
+              </span>
+
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-semibold">
+                  {COUNTRIES_BY_CODE[e.countryCode] ?? e.countryCode} expert
+                </p>
+                <p className="truncate text-[13px] text-faint">
+                  {e.author.name} · {e.score} points over {e.trips} trip{e.trips === 1 ? '' : 's'}
+                </p>
+              </div>
+
+              <span
+                className={cn(
+                  'shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                  e.margin <= 60
+                    ? 'border-clay/40 bg-clay/12 text-clay'
+                    : 'border-white/12 text-neutral-400',
+                )}
+              >
+                {e.margin <= 60 ? `+${e.margin} — contested` : `+${e.margin}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }
